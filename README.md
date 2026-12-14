@@ -121,6 +121,7 @@ Algumas variáveis possuem **valores padrão**, enquanto outras são **obrigató
 | `GITLAB_TOKEN` | Não | Token da API do GitLab. Opcional, mas recomendado para aumentar o limite de requisições. | `glpat-xxxxxxxx` |
 | `CODEBERG_TOKEN` | Não | Token da API do Codeberg. Opcional, mas recomendado para aumentar o limite de requisições. | `xxxxxxxx` |
 | `DEVTO_TOKEN` | Não | Chave da API do Dev.to. Opcional, mas recomendada para aumentar o limite de requisições. | `xxxxxxxx` |
+| `YOUTUBE_TOKEN` | Sim* | Token de acesso da API do YouTube. | `xxxxxxxx` |
 | `OSU_CLIENT_ID` | Sim* | Client ID da API do osu!. | `12345` |
 | `OSU_CLIENT_SECRET` | Sim* | Client Secret da API do osu!. | `xxxxxxxx` |
 | `MASTODON_CLIENT_KEY` | Sim* | Chave da aplicação registrada no Mastodon. | `xxxxxxxx` |
@@ -210,8 +211,11 @@ Por padrão, após a inicialização, o cliente ficará disponível em `http://l
 | GitLab | Opcional |
 | Codeberg | Opcional |
 | Dev.to | Opcional |
+| YouTube | Sim* |
 | BlueSky | Não |
 | Minecraft | Não |
+| Hytale | Não |
+| Xbox | Não |
 | Mastodon | Sim* |
 | osu! | Sim* |
 

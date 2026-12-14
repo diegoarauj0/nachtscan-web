@@ -1,11 +1,14 @@
 export enum SourceId {
   Minecraft = "minecraft",
+  Hytale = "hytale",
+  Xbox = "xbox",
   CodeBerg = "codeberg",
   Mastodon = "mastodon",
   Bluesky = "bluesky",
   GitLab = "gitlab",
   GitHub = "github",
   DevTo = "devto",
+  YouTube = "youtube",
   Osu = "osu",
 }
 

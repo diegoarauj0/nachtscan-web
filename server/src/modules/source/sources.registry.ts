@@ -1,12 +1,15 @@
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { InterfaceBaseSource, SourceId } from "./source.type.js";
 import { MinecraftSource } from "./sources/minecraft.source.js";
+import { HytaleSource } from "./sources/hytale.source.js";
+import { XboxSource } from "./sources/xbox.source.js";
 import { CodebergSource } from "./sources/codeberg.source.js";
 import { MastodonSource } from "./sources/mastodon.source.js";
 import { BlueskySource } from "./sources/bluesky.source.js";
 import { GitlabSource } from "./sources/gitlab.source.js";
 import { GithubSource } from "./sources/github.source.js";
 import { DevToSource } from "./sources/devto.source.js";
+import { YoutubeSource } from "./sources/youtube.source.js";
 import { OsuSource } from "./sources/osu.source.js";
 import { env } from "@/config/env.js";
 
@@ -18,21 +21,27 @@ export class SourcesRegistry implements OnModuleInit {
 
   constructor(
     private readonly minecraftSource: MinecraftSource,
+    private readonly hytaleSource: HytaleSource,
+    private readonly xboxSource: XboxSource,
     private readonly codebergSource: CodebergSource,
     private readonly mastodonSource: MastodonSource,
     private readonly blueskySource: BlueskySource,
     private readonly githubSource: GithubSource,
     private readonly gitlabSource: GitlabSource,
     private readonly devtoSource: DevToSource,
+    private readonly youtubeSource: YoutubeSource,
     private readonly osuSource: OsuSource,
   ) {
     this.sources.set(this.minecraftSource.sourceId, this.minecraftSource);
+    this.sources.set(this.hytaleSource.sourceId, this.hytaleSource);
+    this.sources.set(this.xboxSource.sourceId, this.xboxSource);
     this.sources.set(this.codebergSource.sourceId, this.codebergSource);
     this.sources.set(this.mastodonSource.sourceId, this.mastodonSource);
     this.sources.set(this.blueskySource.sourceId, this.blueskySource);
     this.sources.set(this.githubSource.sourceId, this.githubSource);
     this.sources.set(this.gitlabSource.sourceId, this.gitlabSource);
     this.sources.set(this.devtoSource.sourceId, this.devtoSource);
+    this.sources.set(this.youtubeSource.sourceId, this.youtubeSource);
     this.sources.set(this.osuSource.sourceId, this.osuSource);
   }
 

@@ -42,6 +42,7 @@ const envSchema = z.object({
   GITLAB_TOKEN: optionalString,
   CODEBERG_TOKEN: optionalString,
   DEVTO_TOKEN: optionalString,
+  YOUTUBE_TOKEN: optionalString,
 
   OSU_CLIENT_ID: optionalString,
   OSU_CLIENT_SECRET: optionalString,
