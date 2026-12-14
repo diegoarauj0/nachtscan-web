@@ -1,19 +1,18 @@
-import { LockService } from './services/lock.service.js';
-import { REDIS_CLIENT } from './redis.constants.js';
-import { ConfigService } from '@nestjs/config';
-import { Module } from '@nestjs/common';
-import { Redis } from 'ioredis';
+import { LockService } from "./services/lock.service.js";
+import { REDIS_CLIENT } from "./redis.constants.js";
+import { Module } from "@nestjs/common";
+import { env } from "@/config/env.js";
+import { Redis } from "ioredis";
 
 const redisModule = {
   provide: REDIS_CLIENT,
-  inject: [ConfigService],
-  useFactory: (configService: ConfigService) => {
+  useFactory: () => {
     return new Redis({
       maxRetriesPerRequest: null,
-      username: configService.get('REDIS_USERNAME'),
-      password: configService.get('REDIS_PASSWORD'),
-      host: configService.get('REDIS_HOST'),
-      port: configService.get('REDIS_PORT'),
+      username: env.REDIS_USERNAME,
+      password: env.REDIS_PASSWORD,
+      host: env.REDIS_HOST,
+      port: env.REDIS_PORT,
     });
   },
 };

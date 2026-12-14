@@ -1,6 +1,6 @@
-import { REDIS_CLIENT } from '../../redis/redis.constants.js';
-import { LockService } from './lock.service.js';
-import { Test } from '@nestjs/testing';
+import { REDIS_CLIENT } from "../../redis/redis.constants.js";
+import { LockService } from "./lock.service.js";
+import { Test } from "@nestjs/testing";
 
 const createRedisMock = () => ({
   set: vi.fn(),
@@ -9,10 +9,10 @@ const createRedisMock = () => ({
   ttl: vi.fn(),
 });
 
-describe('LockService', () => {
+describe("LockService", () => {
   const mockRedis = createRedisMock();
 
-  const key = 'lock:test';
+  const key = "lock:test";
 
   let lockService: LockService;
 
@@ -26,9 +26,9 @@ describe('LockService', () => {
     vi.resetAllMocks();
   });
 
-  describe('LockService.withLock', () => {
-    it('Deve executar o callback quando o bloqueio for adquirido.', async () => {
-      mockRedis.set.mockResolvedValue('OK');
+  describe("LockService.withLock", () => {
+    it("Deve executar o callback quando o bloqueio for adquirido.", async () => {
+      mockRedis.set.mockResolvedValue("OK");
       mockRedis.del.mockResolvedValue(1);
 
       const callback = vi.fn().mockResolvedValue(undefined);
@@ -38,8 +38,8 @@ describe('LockService', () => {
       expect(callback).toHaveBeenCalledTimes(1);
     });
 
-    it('Deve liberar o bloqueio após o callback.', async () => {
-      mockRedis.set.mockResolvedValue('OK');
+    it("Deve liberar o bloqueio após o callback.", async () => {
+      mockRedis.set.mockResolvedValue("OK");
       mockRedis.del.mockResolvedValue(1);
 
       const callback = vi.fn().mockResolvedValue(undefined);
@@ -49,42 +49,40 @@ describe('LockService', () => {
       expect(mockRedis.del).toHaveBeenCalledWith(key);
     });
 
-    it('Deve liberar o bloqueio mesmo se o callback lançar um erro.', async () => {
-      mockRedis.set.mockResolvedValue('OK');
+    it("Deve liberar o bloqueio mesmo se o callback lançar um erro.", async () => {
+      mockRedis.set.mockResolvedValue("OK");
       mockRedis.del.mockResolvedValue(1);
 
-      const error = new Error('boom');
+      const error = new Error("boom");
 
-      await expect(
-        lockService.withLock(key, 60, () => Promise.reject(error)),
-      ).rejects.toThrow(error);
+      await expect(lockService.withLock(key, 60, () => Promise.reject(error))).rejects.toThrow(error);
 
       expect(mockRedis.del).toHaveBeenCalledWith(key);
     });
 
-    it('Deve retornar o resultado do callback.', async () => {
-      mockRedis.set.mockResolvedValue('OK');
+    it("Deve retornar o resultado do callback.", async () => {
+      mockRedis.set.mockResolvedValue("OK");
       mockRedis.del.mockResolvedValue(1);
 
-      const callback = vi.fn().mockResolvedValue('result');
+      const callback = vi.fn().mockResolvedValue("result");
 
       const result = await lockService.withLock(key, 60, callback);
 
-      expect(result).toBe('result');
+      expect(result).toBe("result");
     });
   });
 
-  describe('LockService.acquire', () => {
+  describe("LockService.acquire", () => {
     it("Deve retornar true quando o redis retornar 'OK'.", async () => {
-      mockRedis.set.mockResolvedValue('OK');
+      mockRedis.set.mockResolvedValue("OK");
 
       const result = await lockService.acquire(key, 60);
 
       expect(result).toBe(true);
-      expect(mockRedis.set).toHaveBeenCalledWith(key, '1', 'EX', 60, 'NX');
+      expect(mockRedis.set).toHaveBeenCalledWith(key, "1", "EX", 60, "NX");
     });
 
-    it('Deve retornar false quando o redis retornar null', async () => {
+    it("Deve retornar false quando o redis retornar null", async () => {
       mockRedis.set.mockResolvedValue(null);
 
       const result = await lockService.acquire(key, 60);
@@ -93,8 +91,8 @@ describe('LockService', () => {
     });
   });
 
-  describe('LockService.release', () => {
-    it('Deve liberar o bloqueio.', async () => {
+  describe("LockService.release", () => {
+    it("Deve liberar o bloqueio.", async () => {
       mockRedis.del.mockResolvedValue(1);
 
       await lockService.release(key);

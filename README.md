@@ -97,12 +97,15 @@ cd ../
 
 ### Server
 
-⚠️ O servidor procura por dois arquivos de configuração, dependendo do ambiente:
+⚠️ O servidor carrega as variáveis de ambiente a partir do arquivo `/server/.env`.
 
-* `/server/.env.development` — utilizado durante o desenvolvimento.
-* `/server/.env.production` — utilizado em ambiente de produção.
+O arquivo `/server/.env.example` contém valores de exemplo e alguns valores públicos que podem ser expostos sem problemas. Copie-o para `/server/.env` e ajuste os valores conforme o seu ambiente:
 
-O arquivo `/server/.env.example` contém valores de exemplo e alguns valores públicos que podem ser expostos sem problemas.
+```bash
+cp server/.env.example server/.env
+```
+
+As variáveis são validadas na inicialização da aplicação. Caso alguma variável obrigatória esteja ausente ou inválida, o servidor não inicia.
 
 Algumas variáveis possuem **valores padrão**, enquanto outras são **obrigatórias** para que o servidor funcione corretamente.
 

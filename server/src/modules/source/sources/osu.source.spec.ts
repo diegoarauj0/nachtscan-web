@@ -1,18 +1,18 @@
-vi.mock('node:timers/promises', () => ({
+vi.mock("node:timers/promises", () => ({
   default: { setTimeout: vi.fn().mockResolvedValue(undefined) },
   setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
-import { LockService } from '@/modules/redis/services/lock.service.js';
-import { ConfigService } from '@nestjs/config';
-import { SourceId } from '../source.type.js';
-import { OsuSource } from './osu.source.js';
-import { Logger } from '@nestjs/common';
-import { Redis } from 'ioredis';
-import type { MockInstance } from 'vitest';
+import { LockService } from "@/modules/redis/services/lock.service.js";
+import { SourceId } from "../source.type.js";
+import { OsuSource } from "./osu.source.js";
+import { Logger } from "@nestjs/common";
+import { env } from "@/config/env.js";
+import { Redis } from "ioredis";
+import type { MockInstance } from "vitest";
 
-const ACCESS_TOKEN_REDIS_KEY = 'osu:access_token';
-const AUTHENTICATE_LOCK_KEY = 'lock:osu:authenticate';
+const ACCESS_TOKEN_REDIS_KEY = "osu:access_token";
+const AUTHENTICATE_LOCK_KEY = "lock:osu:authenticate";
 
 const createRedisMock = () => ({
   get: vi.fn(),
@@ -27,15 +27,9 @@ const createLockServiceMock = () => ({
   withLock: vi.fn(),
 });
 
-const createConfigServiceMock = () => ({
-  get: vi.fn(),
-  getOrThrow: vi.fn(),
-});
-
-describe('OsuSource', () => {
+describe("OsuSource", () => {
   const mockRedis = createRedisMock();
   const mockLockService = createLockServiceMock();
-  const mockConfigService = createConfigServiceMock();
 
   let osuSource: OsuSource;
   let fetchSpy: MockInstance<typeof fetch>;
@@ -53,215 +47,171 @@ describe('OsuSource', () => {
     }) as unknown as Response;
 
   const setValidAccessToken = () => {
-    internals().accessToken = 'valid-token';
+    internals().accessToken = "valid-token";
     internals().accessTokenExpiresAt = Date.now() + 60 * 60 * 1000;
   };
 
   const mockConfigCredentials = () => {
-    mockConfigService.get.mockImplementation((key: string) => {
-      if (key === 'OSU_CLIENT_ID') return 'client-id';
-      if (key === 'OSU_CLIENT_SECRET') return 'client-secret';
-      return undefined;
-    });
-    mockConfigService.getOrThrow.mockImplementation((key: string) => {
-      if (key === 'OSU_CLIENT_ID') return 'client-id';
-      if (key === 'OSU_CLIENT_SECRET') return 'client-secret';
-      throw new Error(`Missing config key "${key}".`);
-    });
+    env.OSU_CLIENT_ID = "client-id";
+    env.OSU_CLIENT_SECRET = "client-secret";
   };
 
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
-    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, "debug").mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
 
-    osuSource = new OsuSource(
-      mockRedis as unknown as Redis,
-      mockLockService as unknown as LockService,
-      mockConfigService as unknown as ConfigService,
-    );
-    fetchSpy = vi.spyOn(globalThis, 'fetch');
+    env.OSU_CLIENT_ID = undefined;
+    env.OSU_CLIENT_SECRET = undefined;
+    osuSource = new OsuSource(mockRedis as unknown as Redis, mockLockService as unknown as LockService);
+    fetchSpy = vi.spyOn(globalThis, "fetch");
   });
 
   afterEach(() => {
     fetchSpy.mockRestore();
   });
 
-  describe('propriedades', () => {
-    it('Deve ter o sourceId e sourceName corretos.', () => {
+  describe("propriedades", () => {
+    it("Deve ter o sourceId e sourceName corretos.", () => {
       expect(osuSource.sourceId).toBe(SourceId.Osu);
-      expect(osuSource.sourceName).toBe('Osu!');
+      expect(osuSource.sourceName).toBe("Osu!");
     });
   });
 
-  describe('profileUrl', () => {
-    it('Deve gerar a URL do perfil do osu! corretamente.', () => {
-      expect(osuSource.profileUrl('octocat')).toBe(
-        'https://osu.ppy.sh/users/octocat',
-      );
+  describe("profileUrl", () => {
+    it("Deve gerar a URL do perfil do osu! corretamente.", () => {
+      expect(osuSource.profileUrl("octocat")).toBe("https://osu.ppy.sh/users/octocat");
     });
   });
 
-  describe('onInit', () => {
-    it('Deve lançar um erro quando OSU_CLIENT_ID não estiver configurado.', async () => {
-      mockConfigService.get.mockImplementation((key: string) =>
-        key === 'OSU_CLIENT_SECRET' ? 'secret' : undefined,
-      );
+  describe("onInit", () => {
+    it("Deve lançar um erro quando OSU_CLIENT_ID não estiver configurado.", async () => {
+      env.OSU_CLIENT_ID = undefined;
+      env.OSU_CLIENT_SECRET = "secret";
 
-      await expect(osuSource.onInit()).rejects.toThrow(
-        'OSU_CLIENT_ID or OSU_CLIENT_SECRET is not configured.',
-      );
+      await expect(osuSource.onInit()).rejects.toThrow("OSU_CLIENT_ID or OSU_CLIENT_SECRET is not configured.");
     });
 
-    it('Deve lançar um erro quando OSU_CLIENT_SECRET não estiver configurado.', async () => {
-      mockConfigService.get.mockImplementation((key: string) =>
-        key === 'OSU_CLIENT_ID' ? 'id' : undefined,
-      );
+    it("Deve lançar um erro quando OSU_CLIENT_SECRET não estiver configurado.", async () => {
+      env.OSU_CLIENT_ID = "id";
+      env.OSU_CLIENT_SECRET = undefined;
 
-      await expect(osuSource.onInit()).rejects.toThrow(
-        'OSU_CLIENT_ID or OSU_CLIENT_SECRET is not configured.',
-      );
+      await expect(osuSource.onInit()).rejects.toThrow("OSU_CLIENT_ID or OSU_CLIENT_SECRET is not configured.");
     });
 
-    it('Deve carregar o access token do Redis quando houver um token em cache válido.', async () => {
+    it("Deve carregar o access token do Redis quando houver um token em cache válido.", async () => {
       mockConfigCredentials();
-      mockRedis.get.mockResolvedValue('cached-token');
+      mockRedis.get.mockResolvedValue("cached-token");
       mockRedis.ttl.mockResolvedValue(3600);
 
       const result = await osuSource.onInit();
 
       expect(result).toBe(true);
       expect(fetchSpy).not.toHaveBeenCalled();
-      expect(internals().accessToken).toBe('cached-token');
+      expect(internals().accessToken).toBe("cached-token");
     });
 
-    it('Deve autenticar via API quando não houver token em cache no Redis.', async () => {
+    it("Deve autenticar via API quando não houver token em cache no Redis.", async () => {
       mockConfigCredentials();
       mockRedis.get.mockResolvedValue(null);
       mockRedis.ttl.mockResolvedValue(-2);
-      fetchSpy.mockResolvedValue(
-        mockResponse(200, { access_token: 'new-token', expires_in: 3600 }),
-      );
+      fetchSpy.mockResolvedValue(mockResponse(200, { access_token: "new-token", expires_in: 3600 }));
 
       const result = await osuSource.onInit();
 
       expect(result).toBe(true);
       expect(fetchSpy).toHaveBeenCalledWith(
-        'https://osu.ppy.sh/oauth/token',
-        expect.objectContaining({ method: 'POST' }),
+        "https://osu.ppy.sh/oauth/token",
+        expect.objectContaining({ method: "POST" }),
       );
-      expect(mockRedis.set).toHaveBeenCalledWith(
-        ACCESS_TOKEN_REDIS_KEY,
-        'new-token',
-        'EX',
-        3600,
-      );
-      expect(internals().accessToken).toBe('new-token');
+      expect(mockRedis.set).toHaveBeenCalledWith(ACCESS_TOKEN_REDIS_KEY, "new-token", "EX", 3600);
+      expect(internals().accessToken).toBe("new-token");
     });
 
-    it('Deve autenticar via API quando o TTL do token em cache não for positivo.', async () => {
+    it("Deve autenticar via API quando o TTL do token em cache não for positivo.", async () => {
       mockConfigCredentials();
-      mockRedis.get.mockResolvedValue('stale-token');
+      mockRedis.get.mockResolvedValue("stale-token");
       mockRedis.ttl.mockResolvedValue(0);
-      fetchSpy.mockResolvedValue(
-        mockResponse(200, { access_token: 'new-token', expires_in: 3600 }),
-      );
+      fetchSpy.mockResolvedValue(mockResponse(200, { access_token: "new-token", expires_in: 3600 }));
 
       await osuSource.onInit();
 
-      expect(fetchSpy).toHaveBeenCalledWith(
-        'https://osu.ppy.sh/oauth/token',
-        expect.any(Object),
-      );
+      expect(fetchSpy).toHaveBeenCalledWith("https://osu.ppy.sh/oauth/token", expect.any(Object));
     });
 
     it("Deve usar o TTL padrão de fallback quando a API não retornar 'expires_in'.", async () => {
       mockConfigCredentials();
       mockRedis.get.mockResolvedValue(null);
       mockRedis.ttl.mockResolvedValue(-2);
-      fetchSpy.mockResolvedValue(
-        mockResponse(200, { access_token: 'new-token' }),
-      );
+      fetchSpy.mockResolvedValue(mockResponse(200, { access_token: "new-token" }));
 
       await osuSource.onInit();
 
-      expect(mockRedis.set).toHaveBeenCalledWith(
-        ACCESS_TOKEN_REDIS_KEY,
-        'new-token',
-        'EX',
-        24 * 60 * 60,
-      );
+      expect(mockRedis.set).toHaveBeenCalledWith(ACCESS_TOKEN_REDIS_KEY, "new-token", "EX", 24 * 60 * 60);
     });
 
-    it('Deve lançar um erro encapsulado quando a autenticação falhar durante a inicialização.', async () => {
+    it("Deve lançar um erro encapsulado quando a autenticação falhar durante a inicialização.", async () => {
       mockConfigCredentials();
       mockRedis.get.mockResolvedValue(null);
       mockRedis.ttl.mockResolvedValue(-2);
       fetchSpy.mockResolvedValue(mockResponse(401));
 
-      await expect(osuSource.onInit()).rejects.toThrow(
-        'Failed to authenticate during initialization.',
-      );
+      await expect(osuSource.onInit()).rejects.toThrow("Failed to authenticate during initialization.");
     });
   });
 
-  describe('scan', () => {
+  describe("scan", () => {
     it("Deve retornar 'found' quando a API responder com 200.", async () => {
       setValidAccessToken();
       fetchSpy.mockResolvedValue(mockResponse(200));
 
-      const result = await osuSource.scan('octocat');
+      const result = await osuSource.scan("octocat");
 
-      expect(result).toEqual({ status: 'found' });
+      expect(result).toEqual({ status: "found" });
     });
 
     it("Deve retornar 'not_found' quando a API responder com 404.", async () => {
       setValidAccessToken();
       fetchSpy.mockResolvedValue(mockResponse(404));
 
-      const result = await osuSource.scan('octocat');
+      const result = await osuSource.scan("octocat");
 
-      expect(result).toEqual({ status: 'not_found' });
+      expect(result).toEqual({ status: "not_found" });
     });
 
-    it('Deve lançar um erro quando a API responder com um status inesperado.', async () => {
+    it("Deve lançar um erro quando a API responder com um status inesperado.", async () => {
       setValidAccessToken();
       fetchSpy.mockResolvedValue(mockResponse(500));
 
-      await expect(osuSource.scan('octocat')).rejects.toThrow(
-        'osu! API request failed with status 500.',
-      );
+      await expect(osuSource.scan("octocat")).rejects.toThrow("osu! API request failed with status 500.");
     });
 
-    it('Deve chamar a API com a URL correta e o header Authorization com o access token atual.', async () => {
+    it("Deve chamar a API com a URL correta e o header Authorization com o access token atual.", async () => {
       setValidAccessToken();
       fetchSpy.mockResolvedValue(mockResponse(200));
 
-      await osuSource.scan('octo cat');
+      await osuSource.scan("octo cat");
 
-      expect(fetchSpy).toHaveBeenCalledWith(
-        'https://osu.ppy.sh/api/v2/users/octo%20cat',
-        expect.any(Object),
-      );
+      expect(fetchSpy).toHaveBeenCalledWith("https://osu.ppy.sh/api/v2/users/octo%20cat", expect.any(Object));
 
       const [, options] = fetchSpy.mock.calls[0]!;
       const headers = options!.headers as Headers;
 
-      expect(headers.get('Authorization')).toBe('Bearer valid-token');
-      expect(headers.get('Accept')).toBe('application/json');
+      expect(headers.get("Authorization")).toBe("Bearer valid-token");
+      expect(headers.get("Accept")).toBe("application/json");
     });
 
-    it('Deve renovar o access token quando estiver expirado antes de escanear, usando o lock de autenticação.', async () => {
+    it("Deve renovar o access token quando estiver expirado antes de escanear, usando o lock de autenticação.", async () => {
       mockConfigCredentials();
       mockLockService.acquire.mockResolvedValue(true);
 
       fetchSpy.mockImplementation((input: RequestInfo | URL) => {
-        if (input.toString().includes('oauth/token')) {
+        if (input.toString().includes("oauth/token")) {
           return Promise.resolve(
             mockResponse(200, {
-              access_token: 'refreshed-token',
+              access_token: "refreshed-token",
               expires_in: 3600,
             }),
           );
@@ -269,42 +219,28 @@ describe('OsuSource', () => {
         return Promise.resolve(mockResponse(200));
       });
 
-      const result = await osuSource.scan('octocat');
+      const result = await osuSource.scan("octocat");
 
-      expect(result).toEqual({ status: 'found' });
-      expect(mockLockService.acquire).toHaveBeenCalledWith(
-        AUTHENTICATE_LOCK_KEY,
-        90,
-      );
-      expect(mockLockService.release).toHaveBeenCalledWith(
-        AUTHENTICATE_LOCK_KEY,
-      );
-      expect(mockRedis.set).toHaveBeenCalledWith(
-        ACCESS_TOKEN_REDIS_KEY,
-        'refreshed-token',
-        'EX',
-        3600,
-      );
+      expect(result).toEqual({ status: "found" });
+      expect(mockLockService.acquire).toHaveBeenCalledWith(AUTHENTICATE_LOCK_KEY, 90);
+      expect(mockLockService.release).toHaveBeenCalledWith(AUTHENTICATE_LOCK_KEY);
+      expect(mockRedis.set).toHaveBeenCalledWith(ACCESS_TOKEN_REDIS_KEY, "refreshed-token", "EX", 3600);
 
-      const scanCall = fetchSpy.mock.calls.find(
-        ([input]) => !input.toString().includes('oauth/token'),
-      );
+      const scanCall = fetchSpy.mock.calls.find(([input]) => !input.toString().includes("oauth/token"));
       const headers = scanCall?.[1]?.headers as Headers;
 
-      expect(headers.get('Authorization')).toBe('Bearer refreshed-token');
+      expect(headers.get("Authorization")).toBe("Bearer refreshed-token");
     });
 
-    it('Deve aguardar e tentar novamente quando o lock de autenticação não for adquirido de imediato.', async () => {
+    it("Deve aguardar e tentar novamente quando o lock de autenticação não for adquirido de imediato.", async () => {
       mockConfigCredentials();
-      mockLockService.acquire
-        .mockResolvedValueOnce(false)
-        .mockResolvedValueOnce(true);
+      mockLockService.acquire.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
       fetchSpy.mockImplementation((input: RequestInfo | URL) => {
-        if (input.toString().includes('oauth/token')) {
+        if (input.toString().includes("oauth/token")) {
           return Promise.resolve(
             mockResponse(200, {
-              access_token: 'refreshed-token',
+              access_token: "refreshed-token",
               expires_in: 3600,
             }),
           );
@@ -312,33 +248,27 @@ describe('OsuSource', () => {
         return Promise.resolve(mockResponse(200));
       });
 
-      const result = await osuSource.scan('octocat');
+      const result = await osuSource.scan("octocat");
 
-      expect(result).toEqual({ status: 'found' });
+      expect(result).toEqual({ status: "found" });
       expect(mockLockService.acquire).toHaveBeenCalledTimes(2);
     });
 
-    it('Deve lançar um erro de timeout quando exceder o número máximo de tentativas sem conseguir o lock.', async () => {
+    it("Deve lançar um erro de timeout quando exceder o número máximo de tentativas sem conseguir o lock.", async () => {
       mockConfigCredentials();
       mockLockService.acquire.mockResolvedValue(false);
 
-      await expect(osuSource.scan('octocat')).rejects.toThrow(
-        'osu! authenticate lock timeout.',
-      );
+      await expect(osuSource.scan("octocat")).rejects.toThrow("osu! authenticate lock timeout.");
       expect(mockLockService.acquire).toHaveBeenCalledTimes(11);
     });
 
-    it('Deve liberar o lock mesmo quando a renovação do access token falhar.', async () => {
+    it("Deve liberar o lock mesmo quando a renovação do access token falhar.", async () => {
       mockConfigCredentials();
       mockLockService.acquire.mockResolvedValue(true);
       fetchSpy.mockResolvedValue(mockResponse(500));
 
-      await expect(osuSource.scan('octocat')).rejects.toThrow(
-        'osu! OAuth token request failed with status 500.',
-      );
-      expect(mockLockService.release).toHaveBeenCalledWith(
-        AUTHENTICATE_LOCK_KEY,
-      );
+      await expect(osuSource.scan("octocat")).rejects.toThrow("osu! OAuth token request failed with status 500.");
+      expect(mockLockService.release).toHaveBeenCalledWith(AUTHENTICATE_LOCK_KEY);
     });
   });
 });

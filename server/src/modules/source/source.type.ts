@@ -1,12 +1,12 @@
 export enum SourceId {
-  Minecraft = 'minecraft',
-  CodeBerg = 'codeberg',
-  Mastodon = 'mastodon',
-  Bluesky = 'bluesky',
-  GitLab = 'gitlab',
-  GitHub = 'github',
-  DevTo = 'devto',
-  Osu = 'osu',
+  Minecraft = "minecraft",
+  CodeBerg = "codeberg",
+  Mastodon = "mastodon",
+  Bluesky = "bluesky",
+  GitLab = "gitlab",
+  GitHub = "github",
+  DevTo = "devto",
+  Osu = "osu",
 }
 
 export interface InterfaceBaseSource {
@@ -19,7 +19,7 @@ export interface InterfaceBaseSource {
 
   onInit?(): Promise<boolean | void> | boolean | void;
 
-  scan(nickname: string): Promise<{ status: 'found' | 'not_found' }>;
+  scan(nickname: string): Promise<{ status: "found" | "not_found" }>;
 }
 
 export interface InterfaceSourceScan {
@@ -27,7 +27,7 @@ export interface InterfaceSourceScan {
   sourceName: string;
   site: string;
 
-  status: 'pending' | 'found' | 'not_found' | 'failed';
+  status: "pending" | "found" | "not_found" | "failed";
 
   profileUrl: string;
 

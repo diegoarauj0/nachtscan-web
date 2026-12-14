@@ -1,8 +1,8 @@
-import { InterfaceSourceScan, SourceId } from '../source.type.js';
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { REDIS_CLIENT } from '../../redis/redis.constants.js';
-import { SourcesRegistry } from '../sources.registry.js';
-import { Redis } from 'ioredis';
+import { InterfaceSourceScan, SourceId } from "../source.type.js";
+import { Inject, Injectable, Logger } from "@nestjs/common";
+import { REDIS_CLIENT } from "../../redis/redis.constants.js";
+import { SourcesRegistry } from "../sources.registry.js";
+import { Redis } from "ioredis";
 
 interface InterfaceCreatePendingProps {
   site: string;
@@ -37,10 +37,7 @@ export class SourceScanRepository {
     private readonly redis: Redis,
   ) {}
 
-  public async findSourceScan(
-    nickname: string,
-    sourceId: SourceId,
-  ): Promise<InterfaceSourceScan | null> {
+  public async findSourceScan(nickname: string, sourceId: SourceId): Promise<InterfaceSourceScan | null> {
     const sourceScanKey = this.sourceScanKey(nickname, sourceId);
 
     const stringify = await this.redis.get(sourceScanKey);
@@ -49,9 +46,7 @@ export class SourceScanRepository {
     return JSON.parse(stringify) as InterfaceSourceScan;
   }
 
-  public async findSourceScans(
-    nickname: string,
-  ): Promise<InterfaceSourceScan[]> {
+  public async findSourceScans(nickname: string): Promise<InterfaceSourceScan[]> {
     const sources: InterfaceSourceScan[] = [];
     const sourceIds = this.sourcesRegistry.sourcesInArray();
 
@@ -69,100 +64,64 @@ export class SourceScanRepository {
     return sources;
   }
 
-  public async createPending(
-    props: InterfaceCreatePendingProps,
-  ): Promise<InterfaceSourceScan> {
+  public async createPending(props: InterfaceCreatePendingProps): Promise<InterfaceSourceScan> {
     const { nickname, profileUrl, sourceId, sourceName, site } = props;
 
-    this.logger.debug(
-      `Creating pending source scan "${sourceId}" for "${nickname}".`,
-    );
+    this.logger.debug(`Creating pending source scan "${sourceId}" for "${nickname}".`);
 
-    const sourceScan = this.createPendingSourceScan(
-      sourceId,
-      sourceName,
-      profileUrl,
-      site,
-    );
+    const sourceScan = this.createPendingSourceScan(sourceId, sourceName, profileUrl, site);
     const sourceScanKey = this.sourceScanKey(nickname, sourceId);
 
-    const result = await this.redis.set(
-      sourceScanKey,
-      JSON.stringify(sourceScan),
-      'EX',
-      this.SOURCE_SCAN_TTL,
-      'NX',
-    );
+    const result = await this.redis.set(sourceScanKey, JSON.stringify(sourceScan), "EX", this.SOURCE_SCAN_TTL, "NX");
 
-    if (result === null) throw new Error('Failed to create source sourceScan.');
+    if (result === null) throw new Error("Failed to create source sourceScan.");
 
-    this.logger.debug(
-      `Created pending source scan "${sourceId}" for "${nickname}".`,
-    );
+    this.logger.debug(`Created pending source scan "${sourceId}" for "${nickname}".`);
 
     return sourceScan;
   }
 
-  public async updateToCompleted(
-    props: InterfaceUpdateToCompletedProps,
-  ): Promise<InterfaceSourceScan> {
+  public async updateToCompleted(props: InterfaceUpdateToCompletedProps): Promise<InterfaceSourceScan> {
     const { found, nickname, sourceId, cacheExpiresInMs } = props;
 
-    this.logger.debug(
-      `Updating source scan "${sourceId}" for "${nickname}" to "${found ? 'found' : 'not_found'}".`,
-    );
+    this.logger.debug(`Updating source scan "${sourceId}" for "${nickname}" to "${found ? "found" : "not_found"}".`);
 
     const sourceScan = await this.findSourceScan(nickname, sourceId);
 
-    if (sourceScan === null)
-      throw new Error(`Source scan "${sourceId}" for "${nickname}" not found.`);
+    if (sourceScan === null) throw new Error(`Source scan "${sourceId}" for "${nickname}" not found.`);
 
     const now = new Date();
 
-    sourceScan.status = found ? 'found' : 'not_found';
+    sourceScan.status = found ? "found" : "not_found";
     sourceScan.completedAt = now.toUTCString();
     sourceScan.error = null;
 
     sourceScan.cached = true;
     sourceScan.cachedAt = now.toUTCString();
-    sourceScan.cacheExpiresAt = new Date(
-      now.getTime() + cacheExpiresInMs,
-    ).toUTCString();
+    sourceScan.cacheExpiresAt = new Date(now.getTime() + cacheExpiresInMs).toUTCString();
 
     const sourceScanKey = this.sourceScanKey(nickname, sourceId);
-    const result = await this.redis.set(
-      sourceScanKey,
-      JSON.stringify(sourceScan),
-      'EX',
-      this.SOURCE_SCAN_TTL,
-    );
+    const result = await this.redis.set(sourceScanKey, JSON.stringify(sourceScan), "EX", this.SOURCE_SCAN_TTL);
 
-    if (result === null) throw new Error('Failed to update sourceScan.');
+    if (result === null) throw new Error("Failed to update sourceScan.");
 
-    this.logger.debug(
-      `Updated source scan "${sourceId}" for "${nickname}" to "${found ? 'found' : 'not_found'}".`,
-    );
+    this.logger.debug(`Updated source scan "${sourceId}" for "${nickname}" to "${found ? "found" : "not_found"}".`);
 
     return sourceScan;
   }
 
-  public async updateToFailed(
-    props: InterfaceUpdateToFailedProps,
-  ): Promise<InterfaceSourceScan> {
+  public async updateToFailed(props: InterfaceUpdateToFailedProps): Promise<InterfaceSourceScan> {
     const { error, nickname, sourceId } = props;
 
-    this.logger.debug(
-      `Updating source scan "${sourceId}" for "${nickname}" to "failed".`,
-    );
+    this.logger.debug(`Updating source scan "${sourceId}" for "${nickname}" to "failed".`);
 
     const sourceScan = await this.findSourceScan(nickname, sourceId);
 
-    if (sourceScan === null)
-      throw new Error(`Source scan "${sourceId}" for "${nickname}" not found.`);
+    if (sourceScan === null) throw new Error(`Source scan "${sourceId}" for "${nickname}" not found.`);
 
     const now = new Date();
 
-    sourceScan.status = 'failed';
+    sourceScan.status = "failed";
     sourceScan.completedAt = now.toUTCString();
     sourceScan.error = error;
 
@@ -171,46 +130,30 @@ export class SourceScanRepository {
     sourceScan.cacheExpiresAt = null;
 
     const sourceScanKey = this.sourceScanKey(nickname, sourceId);
-    const result = await this.redis.set(
-      sourceScanKey,
-      JSON.stringify(sourceScan),
-      'EX',
-      this.SOURCE_SCAN_TTL,
-    );
+    const result = await this.redis.set(sourceScanKey, JSON.stringify(sourceScan), "EX", this.SOURCE_SCAN_TTL);
 
-    if (result === null) throw new Error('Failed to update sourceScan.');
+    if (result === null) throw new Error("Failed to update sourceScan.");
 
     return sourceScan;
   }
 
-  public async updateToPending(
-    nickname: string,
-    sourceId: SourceId,
-  ): Promise<InterfaceSourceScan> {
-    this.logger.debug(
-      `Updating source scan "${sourceId}" for "${nickname}" to "pending".`,
-    );
+  public async updateToPending(nickname: string, sourceId: SourceId): Promise<InterfaceSourceScan> {
+    this.logger.debug(`Updating source scan "${sourceId}" for "${nickname}" to "pending".`);
 
     const sourceScan = await this.findSourceScan(nickname, sourceId);
 
-    if (sourceScan === null)
-      throw new Error(`Source scan "${sourceId}" for "${nickname}" not found.`);
+    if (sourceScan === null) throw new Error(`Source scan "${sourceId}" for "${nickname}" not found.`);
 
     const now = new Date();
 
-    sourceScan.status = 'pending';
+    sourceScan.status = "pending";
     sourceScan.startedAt = now.toUTCString();
     sourceScan.completedAt = null;
 
     const sourceScanKey = this.sourceScanKey(nickname, sourceId);
-    const result = await this.redis.set(
-      sourceScanKey,
-      JSON.stringify(sourceScan),
-      'EX',
-      this.SOURCE_SCAN_TTL,
-    );
+    const result = await this.redis.set(sourceScanKey, JSON.stringify(sourceScan), "EX", this.SOURCE_SCAN_TTL);
 
-    if (result === null) throw new Error('Failed to update sourceScan.');
+    if (result === null) throw new Error("Failed to update sourceScan.");
 
     return sourceScan;
   }
@@ -231,7 +174,7 @@ export class SourceScanRepository {
       sourceId: sourceId,
       sourceName: sourceName,
       site: site,
-      status: 'pending',
+      status: "pending",
       cached: false,
       cachedAt: null,
       cacheExpiresAt: null,

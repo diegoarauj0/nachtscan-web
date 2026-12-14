@@ -1,4 +1,4 @@
-export type ScanStatusType = 'pending' | 'completed' | 'failed';
+export type ScanStatusType = "pending" | "completed" | "failed";
 
 export interface InterfaceScan {
   nickname: string;

@@ -1,9 +1,9 @@
-import { REDIS_CLIENT } from '../redis/redis.constants.js';
-import { QUEUES_CONSTANTS } from './queue.constants.js';
-import { RedisModule } from '../redis/redis.module.js';
-import { BullModule } from '@nestjs/bullmq';
-import { Module } from '@nestjs/common';
-import { RedisClient } from 'bullmq';
+import { REDIS_CLIENT } from "../redis/redis.constants.js";
+import { QUEUES_CONSTANTS } from "./queue.constants.js";
+import { RedisModule } from "../redis/redis.module.js";
+import { BullModule } from "@nestjs/bullmq";
+import { Module } from "@nestjs/common";
+import { RedisClient } from "bullmq";
 
 const bullmqModule = BullModule.forRootAsync({
   imports: [RedisModule],
