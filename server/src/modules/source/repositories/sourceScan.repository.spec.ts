@@ -1,20 +1,22 @@
-import { SourceScanRepository } from "./sourceScan.repository";
-import { REDIS_CLIENT } from "../../redis/redis.constants";
-import { SourcesRegistry } from "../sources.registry";
-import { mockDeep } from "jest-mock-extended";
-import { SourceId } from "../source.type";
-import { Logger } from "@nestjs/common";
-import { Test } from "@nestjs/testing";
-import Redis from "ioredis";
+import { SourceScanRepository } from './sourceScan.repository.js';
+import { REDIS_CLIENT } from '../../redis/redis.constants.js';
+import { SourcesRegistry } from '../sources.registry.js';
+import { SourceId } from '../source.type.js';
+import { Logger } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
 
-jest.spyOn(Logger.prototype, "debug").mockImplementation(() => {});
-jest.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-jest.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-jest.spyOn(Logger.prototype, "log").mockImplementation(() => {});
+const createRedisMock = () => ({
+  get: vi.fn(),
+  set: vi.fn(),
+});
 
-describe("SourceScanRepository", () => {
-  const mockRedis = mockDeep<Redis>();
-  const mockSourcesRegistry = mockDeep<SourcesRegistry>();
+const createSourcesRegistryMock = () => ({
+  sourcesInArray: vi.fn(),
+});
+
+describe('SourceScanRepository', () => {
+  const mockRedis = createRedisMock();
+  const mockSourcesRegistry = createSourcesRegistryMock();
 
   let sourceScanRepository: SourceScanRepository;
 
@@ -29,40 +31,57 @@ describe("SourceScanRepository", () => {
 
     sourceScanRepository = moduleRef.get(SourceScanRepository);
 
-    jest.resetAllMocks();
+    vi.resetAllMocks();
+    vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
   });
 
-  describe("SourceScanRepository.findSourceScan", () => {
+  describe('SourceScanRepository.findSourceScan', () => {
     it("Deve retornar o 'source scan'.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
 
-      const result = await sourceScanRepository.findSourceScan("test", SourceId.GitHub);
+      const result = await sourceScanRepository.findSourceScan(
+        'test',
+        SourceId.GitHub,
+      );
 
-      expect(mockRedis.get).toHaveBeenCalledWith(sourceScanRepository["sourceScanKey"]("test", SourceId.GitHub));
+      expect(mockRedis.get).toHaveBeenCalledWith(
+        sourceScanRepository['sourceScanKey']('test', SourceId.GitHub),
+      );
       expect(result).toStrictEqual(sourceScan);
     });
 
     it("Deve retornar 'null' quando o 'source scan' não existir.", async () => {
       mockRedis.get.mockResolvedValue(null);
 
-      const result = await sourceScanRepository.findSourceScan("test", SourceId.GitHub);
+      const result = await sourceScanRepository.findSourceScan(
+        'test',
+        SourceId.GitHub,
+      );
 
       expect(result).toBeNull();
     });
   });
 
-  describe("SourceScanRepository.findSourceScans", () => {
+  describe('SourceScanRepository.findSourceScans', () => {
     it("Deve retornar os 'source scans' indexados pelo 'source id'.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
-      mockSourcesRegistry.sourcesInArray.mockReturnValue([{ sourceId: SourceId.GitHub, sourceName: "Github" }] as any);
+      mockSourcesRegistry.sourcesInArray.mockReturnValue([
+        { sourceId: SourceId.GitHub, sourceName: 'Github' },
+      ]);
 
-      const result = await sourceScanRepository.findSourceScans("test");
+      const result = await sourceScanRepository.findSourceScans('test');
 
-      const key = sourceScanRepository["sourceScanKey"]("test", SourceId.GitHub);
+      const key = sourceScanRepository['sourceScanKey'](
+        'test',
+        SourceId.GitHub,
+      );
 
       expect(mockRedis.get).toHaveBeenCalledWith(key);
       expect(result).toStrictEqual([sourceScan]);
@@ -70,51 +89,62 @@ describe("SourceScanRepository", () => {
 
     it("Deve ignorar 'source scans' ausentes.", async () => {
       mockRedis.get.mockResolvedValue(null);
-      mockSourcesRegistry.sourcesInArray.mockReturnValue([{ sourceId: SourceId.GitHub, sourceName: "Github" }] as any);
+      mockSourcesRegistry.sourcesInArray.mockReturnValue([
+        { sourceId: SourceId.GitHub, sourceName: 'Github' },
+      ]);
 
-      const result = await sourceScanRepository.findSourceScans("test");
+      const result = await sourceScanRepository.findSourceScans('test');
 
       expect(result).toStrictEqual([]);
     });
   });
 
-  describe("SourceScanRepository.createPending", () => {
+  describe('SourceScanRepository.createPending', () => {
     it("Deve criar e retornar o 'source scan' com status pendente.", async () => {
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
       const result = await sourceScanRepository.createPending({
-        profileUrl: "https://github.com/test",
+        profileUrl: 'https://github.com/test',
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
-        nickname: "test",
+        sourceName: 'Github',
+        site: 'https://github.com',
+        nickname: 'test',
       });
 
-      const sourceScan = sourceScanRepository["createPendingSourceScan"](
+      const sourceScan = sourceScanRepository['createPendingSourceScan'](
         SourceId.GitHub,
-        "Github",
-        "https://github.com/test",
-        "https://github.com",
+        'Github',
+        'https://github.com/test',
+        'https://github.com',
       );
 
       expect(result).toStrictEqual(sourceScan);
     });
 
     it("Deve salvar o 'source scan' com 'ttl' e opção 'NX'.", async () => {
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
       const result = await sourceScanRepository.createPending({
-        profileUrl: "https://github.com/test",
+        profileUrl: 'https://github.com/test',
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
-        nickname: "test",
+        sourceName: 'Github',
+        site: 'https://github.com',
+        nickname: 'test',
       });
 
-      const key = sourceScanRepository["sourceScanKey"]("test", SourceId.GitHub);
+      const key = sourceScanRepository['sourceScanKey'](
+        'test',
+        SourceId.GitHub,
+      );
       const stringify = JSON.stringify(result);
 
-      expect(mockRedis.set).toHaveBeenCalledWith(key, stringify, "EX", sourceScanRepository["SOURCE_SCAN_TTL"], "NX");
+      expect(mockRedis.set).toHaveBeenCalledWith(
+        key,
+        stringify,
+        'EX',
+        sourceScanRepository['SOURCE_SCAN_TTL'],
+        'NX',
+      );
     });
 
     it("Deve lançar um erro quando 'redis.set' retornar 'null'.", async () => {
@@ -122,69 +152,69 @@ describe("SourceScanRepository", () => {
 
       await expect(
         sourceScanRepository.createPending({
-          profileUrl: "https://github.com/test",
+          profileUrl: 'https://github.com/test',
           sourceId: SourceId.GitHub,
-          sourceName: "Github",
-          site: "https://github.com",
-          nickname: "test",
+          sourceName: 'Github',
+          site: 'https://github.com',
+          nickname: 'test',
         }),
       ).rejects.toBeInstanceOf(Error);
     });
   });
 
-  describe("SourceScanRepository.updateToCompleted", () => {
+  describe('SourceScanRepository.updateToCompleted', () => {
     it("Deve atualizar o status do 'source scan' para 'found'.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
       const result = await sourceScanRepository.updateToCompleted({
         sourceId: SourceId.GitHub,
         cacheExpiresInMs: 60_000,
-        nickname: "test",
+        nickname: 'test',
         found: true,
       });
 
-      expect(result.status).toBe("found");
+      expect(result.status).toBe('found');
     });
 
     it("Deve atualizar o status do 'source scan' para 'not_found'.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
       const result = await sourceScanRepository.updateToCompleted({
         sourceId: SourceId.GitHub,
         cacheExpiresInMs: 60_000,
-        nickname: "test",
+        nickname: 'test',
         found: false,
       });
 
-      expect(result.status).toBe("not_found");
+      expect(result.status).toBe('not_found');
     });
 
     it("Deve salvar o 'source scan' atualizado.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
       const result = await sourceScanRepository.updateToCompleted({
         sourceId: SourceId.GitHub,
         cacheExpiresInMs: 60_000,
-        nickname: "test",
+        nickname: 'test',
         found: true,
       });
 
       const stringify = JSON.stringify(result);
-      const sourceScanTTL = sourceScanRepository["SOURCE_SCAN_TTL"];
+      const sourceScanTTL = sourceScanRepository['SOURCE_SCAN_TTL'];
 
       expect(mockRedis.set).toHaveBeenCalledWith(
-        sourceScanRepository["sourceScanKey"]("test", SourceId.GitHub),
+        sourceScanRepository['sourceScanKey']('test', SourceId.GitHub),
         stringify,
-        "EX",
+        'EX',
         sourceScanTTL,
       );
     });
@@ -196,14 +226,14 @@ describe("SourceScanRepository", () => {
         sourceScanRepository.updateToCompleted({
           sourceId: SourceId.GitHub,
           cacheExpiresInMs: 60_000,
-          nickname: "test",
+          nickname: 'test',
           found: true,
         }),
       ).rejects.toBeInstanceOf(Error);
     });
 
     it("Deve lançar um erro quando 'redis.set' retornar 'null'.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
       mockRedis.set.mockResolvedValue(null);
@@ -212,47 +242,47 @@ describe("SourceScanRepository", () => {
         sourceScanRepository.updateToCompleted({
           sourceId: SourceId.GitHub,
           cacheExpiresInMs: 60_000,
-          nickname: "test",
+          nickname: 'test',
           found: true,
         }),
       ).rejects.toBeInstanceOf(Error);
     });
   });
 
-  describe("SourceScanRepository.updateToFailed", () => {
+  describe('SourceScanRepository.updateToFailed', () => {
     it("Deve atualizar o status do 'source scan' para 'failed'.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
       const result = await sourceScanRepository.updateToFailed({
         sourceId: SourceId.GitHub,
-        error: "Request failed",
-        nickname: "test",
+        error: 'Request failed',
+        nickname: 'test',
       });
 
-      expect(result.status).toBe("failed");
-      expect(result.error).toBe("Request failed");
+      expect(result.status).toBe('failed');
+      expect(result.error).toBe('Request failed');
     });
 
     it("Deve salvar o 'source scan' atualizado.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
       const result = await sourceScanRepository.updateToFailed({
         sourceId: SourceId.GitHub,
-        error: "Request failed",
-        nickname: "test",
+        error: 'Request failed',
+        nickname: 'test',
       });
 
       expect(mockRedis.set).toHaveBeenCalledWith(
-        sourceScanRepository["sourceScanKey"]("test", SourceId.GitHub),
+        sourceScanRepository['sourceScanKey']('test', SourceId.GitHub),
         JSON.stringify(result),
-        "EX",
-        sourceScanRepository["SOURCE_SCAN_TTL"],
+        'EX',
+        sourceScanRepository['SOURCE_SCAN_TTL'],
       );
     });
 
@@ -262,14 +292,14 @@ describe("SourceScanRepository", () => {
       await expect(
         sourceScanRepository.updateToFailed({
           sourceId: SourceId.GitHub,
-          error: "Request failed",
-          nickname: "test",
+          error: 'Request failed',
+          nickname: 'test',
         }),
       ).rejects.toBeInstanceOf(Error);
     });
 
     it("Deve lançar um erro quando 'redis.set' retornar 'null'.", async () => {
-      const sourceScan = { sourceId: SourceId.GitHub, sourceName: "Github" };
+      const sourceScan = { sourceId: SourceId.GitHub, sourceName: 'Github' };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
       mockRedis.set.mockResolvedValue(null);
@@ -277,69 +307,79 @@ describe("SourceScanRepository", () => {
       await expect(
         sourceScanRepository.updateToFailed({
           sourceId: SourceId.GitHub,
-          error: "Request failed",
-          nickname: "test",
+          error: 'Request failed',
+          nickname: 'test',
         }),
       ).rejects.toBeInstanceOf(Error);
     });
   });
 
-  describe("SourceScanRepository.updateToPending", () => {
+  describe('SourceScanRepository.updateToPending', () => {
     it("Deve atualizar o status do 'source scan' para 'pending'.", async () => {
       const sourceScan = {
         sourceId: SourceId.GitHub,
-        completedAt: "completed",
-        sourceName: "Github",
-        startedAt: "old",
-        status: "found",
+        completedAt: 'completed',
+        sourceName: 'Github',
+        startedAt: 'old',
+        status: 'found',
       };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
-      const result = await sourceScanRepository.updateToPending("test", SourceId.GitHub);
+      const result = await sourceScanRepository.updateToPending(
+        'test',
+        SourceId.GitHub,
+      );
 
-      expect(result.status).toBe("pending");
+      expect(result.status).toBe('pending');
       expect(result.completedAt).toBeNull();
     });
 
     it("Deve salvar o 'source scan' atualizado.", async () => {
       const sourceScan = {
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        status: "found",
+        sourceName: 'Github',
+        status: 'found',
       };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
-      mockRedis.set.mockResolvedValue("OK");
+      mockRedis.set.mockResolvedValue('OK');
 
-      const result = await sourceScanRepository.updateToPending("test", SourceId.GitHub);
+      const result = await sourceScanRepository.updateToPending(
+        'test',
+        SourceId.GitHub,
+      );
 
       expect(mockRedis.set).toHaveBeenCalledWith(
-        sourceScanRepository["sourceScanKey"]("test", SourceId.GitHub),
+        sourceScanRepository['sourceScanKey']('test', SourceId.GitHub),
         JSON.stringify(result),
-        "EX",
-        sourceScanRepository["SOURCE_SCAN_TTL"],
+        'EX',
+        sourceScanRepository['SOURCE_SCAN_TTL'],
       );
     });
 
     it("Deve lançar um erro quando o 'source scan' não existir.", async () => {
       mockRedis.get.mockResolvedValue(null);
 
-      await expect(sourceScanRepository.updateToPending("test", SourceId.GitHub)).rejects.toBeInstanceOf(Error);
+      await expect(
+        sourceScanRepository.updateToPending('test', SourceId.GitHub),
+      ).rejects.toBeInstanceOf(Error);
     });
 
     it("Deve lançar um erro quando 'redis.set' retornar 'null'.", async () => {
       const sourceScan = {
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        status: "found",
+        sourceName: 'Github',
+        status: 'found',
       };
 
       mockRedis.get.mockResolvedValue(JSON.stringify(sourceScan));
       mockRedis.set.mockResolvedValue(null);
 
-      await expect(sourceScanRepository.updateToPending("test", SourceId.GitHub)).rejects.toBeInstanceOf(Error);
+      await expect(
+        sourceScanRepository.updateToPending('test', SourceId.GitHub),
+      ).rejects.toBeInstanceOf(Error);
     });
   });
 });

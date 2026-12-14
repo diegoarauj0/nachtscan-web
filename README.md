@@ -84,6 +84,7 @@ npm install
 
 # Instale o cliente
 cd ../client
+cp .env.example .env
 npm install
 
 cd ../
@@ -127,14 +128,17 @@ Algumas variáveis possuem **valores padrão**, enquanto outras são **obrigató
 
 ### Client
 
-O cliente usa o sistema de `environments` do Angular. Os arquivos ficam em `client/src/environments/` e são substituídos em tempo de build conforme o ambiente selecionado.
+O cliente carrega as variáveis de ambiente seguindo o padrão do [Vite](https://vite.dev/guide/env-and-mode.html), por meio do `@ngx-env/builder`. As variáveis ficam em `client/.env` e precisam ter o prefixo `VITE_` para serem expostas ao bundle.
 
-| Variável | Obrigatória | Descrição | Desenvolvimento | Produção |
-| --- | --- | --- | --- | --- |
-| `production` | Não | Indica se o ambiente é de produção. | `false` | `true` |
-| `apiUrl` | Sim | URL base da API do servidor. | `http://localhost:3000` | `https://api.nachtscan.diegoarauj0.qzz.io` |
+| Variável | Obrigatória | Descrição | Padrão |
+| --- | --- | --- | --- |
+| `VITE_API_URL` | Sim | URL base da API do servidor. | `http://localhost:3000` |
 
-> Para alterar os valores, edite diretamente os arquivos `client/src/environments/environment.ts` (produção) ou `client/src/environments/environment.development.ts` (desenvolvimento).
+* `client/.env.example` contém os valores de exemplo.
+* Prioridade de carregamento: `.env.{ambiente}.local` > `.env.{ambiente}` > `.env.local` > `.env` > `.env.example`.
+* Variáveis já definidas no ambiente do sistema têm prioridade sobre os arquivos `.env`.
+* O acesso no código é feito via `import.meta.env.VITE_API_URL` (centralizado em `client/src/environments/environment.ts`).
+* Em produção, defina `VITE_API_URL` no ambiente onde o build é executado (por exemplo, painel da Vercel ou variável de ambiente do CI).
 
 ## ▶️ Executando o NachtScan
 

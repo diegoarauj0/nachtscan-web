@@ -1,12 +1,12 @@
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
-import { QueueModule } from "./modules/queue/queue.module";
-import { ScanModule } from "./modules/scan/scan.module";
-import { ConfigModule } from "@nestjs/config";
-import { APP_GUARD } from "@nestjs/core";
-import { Module } from "@nestjs/common";
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { QueueModule } from './modules/queue/queue.module.js';
+import { ScanModule } from './modules/scan/scan.module.js';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { Module } from '@nestjs/common';
 
 const configModule = ConfigModule.forRoot({
-  envFilePath: [".env", `.env.${process.env.NODE_ENV}`],
+  envFilePath: ['.env', `.env.${process.env.NODE_ENV}`],
   isGlobal: true,
 });
 

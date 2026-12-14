@@ -1,42 +1,34 @@
 {
-  "name": "nachtscan-client",
-  "description": "NachtScan é uma plataforma web que permite verificar, em poucos segundos, se um nickname está disponível ou já está em uso em diversas plataformas na internet (redes sociais, ecossistemas de código, fóruns e jogos).",
-  "version": "1.0.2",
+  "name": "client",
+  "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "generate-env": "node ./tools/generate-env.mjs",
-    "generate-env:dev": "node ./tools/generate-env.mjs --development",
-    "start": "npm run generate-env:dev && ng serve --host 0.0.0.0 --poll 1000",
-    "build": "npm run generate-env && ng build --configuration production",
-    "watch": "npm run generate-env:dev && ng build --watch --configuration development",
-    "test": "ng test",
-    "lint": "eslint ."
+    "start": "ng serve",
+    "build": "ng build --configuration production",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test"
   },
   "private": true,
-  "packageManager": "npm@11.18.0",
+  "packageManager": "npm@12.2.1",
   "dependencies": {
-    "@angular/common": "^22.0.0",
-    "@angular/compiler": "^22.0.0",
-    "@angular/core": "^22.0.0",
-    "@angular/forms": "^22.0.0",
-    "@angular/platform-browser": "^22.0.0",
-    "@angular/router": "^22.0.0",
-    "@lucide/angular": "^1.23.0",
-    "dotenv": "^17.4.2",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@lucide/angular": "^1.91.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular/build": "^22.0.5",
-    "@angular/cli": "^22.0.5",
-    "@angular/compiler-cli": "^22.0.0",
-    "@eslint/js": "^10.0.1",
-    "angular-eslint": "22.0.0",
-    "eslint": "^10.3.0",
-    "jsdom": "^28.0.0",
+    "@angular/build": "^22.3.1",
+    "@angular/cli": "^22.3.1",
+    "@angular/compiler-cli": "^22.3.0",
+    "@ngx-env/builder": "^22.1.0",
+    "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
-    "typescript-eslint": "8.60.1",
-    "vitest": "^4.0.8"
+    "vitest": "^5.0.0"
   }
 }

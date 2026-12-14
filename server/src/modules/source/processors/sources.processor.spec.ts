@@ -1,28 +1,39 @@
-import { ScanRepository } from "@/modules/scan/repositories/scan.repository";
-import { SourceScanRepository } from "../repositories/sourceScan.repository";
-import { LockService } from "@/modules/redis/services/lock.service";
-import { SourcesProcessor } from "./sources.processor";
-import { SourcesRegistry } from "../sources.registry";
-import { mockDeep } from "jest-mock-extended";
-import { SourceId } from "../source.type";
-import { Logger } from "@nestjs/common";
-import { Test } from "@nestjs/testing";
-import { Job } from "bullmq";
+import { SourceScanRepository } from '../repositories/sourceScan.repository.js';
+import { LockService } from '@/modules/redis/services/lock.service.js';
+import { SourcesProcessor } from './sources.processor.js';
+import { SourcesRegistry } from '../sources.registry.js';
+import { SourceId } from '../source.type.js';
+import { Logger } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { Job } from 'bullmq';
 
-jest.spyOn(Logger.prototype, "debug").mockImplementation(() => {});
-jest.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-jest.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-jest.spyOn(Logger.prototype, "log").mockImplementation(() => {});
+const createSourceScanRepositoryMock = () => ({
+  findSourceScan: vi.fn(),
+  createPending: vi.fn(),
+  updateToPending: vi.fn(),
+  updateToCompleted: vi.fn(),
+  updateToFailed: vi.fn(),
+});
 
-describe("ScanProcessor", () => {
-  const mockSourceScanRepository = mockDeep<SourceScanRepository>();
-  const mockSourcesRegistry = mockDeep<SourcesRegistry>();
-  const mockScanRepository = mockDeep<ScanRepository>();
-  const mockLockService = mockDeep<LockService>();
+const createSourcesRegistryMock = () => ({
+  get: vi.fn(),
+  isDisabled: vi.fn(),
+});
+
+const createLockServiceMock = () => ({
+  withLock: vi.fn(),
+});
+
+describe('ScanProcessor', () => {
+  const mockSourceScanRepository = createSourceScanRepositoryMock();
+  const mockSourcesRegistry = createSourcesRegistryMock();
+  const mockLockService = createLockServiceMock();
 
   let sourcesProcessor: SourcesProcessor;
 
-  const job = { name: "github", data: { nickname: "test" } } as Job<{ nickname: string }>;
+  const job = { name: 'github', data: { nickname: 'test' } } as Job<{
+    nickname: string;
+  }>;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -30,20 +41,26 @@ describe("ScanProcessor", () => {
         SourcesProcessor,
         { provide: SourceScanRepository, useValue: mockSourceScanRepository },
         { provide: SourcesRegistry, useValue: mockSourcesRegistry },
-        { provide: ScanRepository, useValue: mockScanRepository },
         { provide: LockService, useValue: mockLockService },
       ],
     }).compile();
 
     sourcesProcessor = moduleRef.get(SourcesProcessor);
 
-    jest.resetAllMocks();
+    vi.resetAllMocks();
+    vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
   });
 
-  describe("ScanProcessor.process", () => {
-    it("Deve ignorar o processamento quando o lock não for adquirido.", async () => {
+  describe('ScanProcessor.process', () => {
+    it('Deve ignorar o processamento quando o lock não for adquirido.', async () => {
       mockLockService.withLock.mockImplementation(async () => {});
-      mockSourcesRegistry.get.mockReturnValue({ sourceId: SourceId.GitHub, sourceName: "Github" } as any);
+      mockSourcesRegistry.get.mockReturnValue({
+        sourceId: SourceId.GitHub,
+        sourceName: 'Github',
+      });
 
       await sourcesProcessor.process(job);
 
@@ -54,34 +71,44 @@ describe("ScanProcessor", () => {
     });
 
     it("Deve ignorar quando o 'source' estiver desativada.", async () => {
-      mockLockService.withLock.mockImplementation(async (_key, _ttl, callback: () => Promise<unknown>) => callback());
+      mockLockService.withLock.mockImplementation(
+        async (_key: string, _ttl: number, callback: () => Promise<unknown>) =>
+          callback(),
+      );
       mockSourcesRegistry.get.mockReturnValue({
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
-        profileUrl: () => "https://github.com/test",
-      } as any);
+        sourceName: 'Github',
+        site: 'https://github.com',
+        profileUrl: () => 'https://github.com/test',
+      });
       mockSourcesRegistry.isDisabled.mockReturnValue(true);
 
       await sourcesProcessor.process(job);
 
-      expect(mockSourcesRegistry.isDisabled).toHaveBeenCalledWith(SourceId.GitHub);
+      expect(mockSourcesRegistry.isDisabled).toHaveBeenCalledWith(
+        SourceId.GitHub,
+      );
       expect(mockSourceScanRepository.findSourceScan).not.toHaveBeenCalled();
       expect(mockSourceScanRepository.createPending).not.toHaveBeenCalled();
     });
 
     it("Deve ignorar quando o 'source scan' existente já estiver pendente.", async () => {
-      const mockScan = jest.fn();
+      const mockScan = vi.fn();
 
-      mockLockService.withLock.mockImplementation(async (_key, _ttl, callback: () => Promise<unknown>) => callback());
-      mockSourceScanRepository.findSourceScan.mockResolvedValue({ status: "pending" } as any);
+      mockLockService.withLock.mockImplementation(
+        async (_key: string, _ttl: number, callback: () => Promise<unknown>) =>
+          callback(),
+      );
+      mockSourceScanRepository.findSourceScan.mockResolvedValue({
+        status: 'pending',
+      });
       mockSourcesRegistry.get.mockReturnValue({
-        profileUrl: () => "https://github.com/test",
+        profileUrl: () => 'https://github.com/test',
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
+        sourceName: 'Github',
+        site: 'https://github.com',
         scan: mockScan,
-      } as any);
+      });
       mockSourcesRegistry.isDisabled.mockReturnValue(false);
 
       await sourcesProcessor.process(job);
@@ -92,20 +119,23 @@ describe("ScanProcessor", () => {
     });
 
     it("Deve ignorar quando o 'source scan' existente tiver cache válido.", async () => {
-      const mockScan = jest.fn();
+      const mockScan = vi.fn();
 
-      mockLockService.withLock.mockImplementation(async (_key, _ttl, callback: () => Promise<unknown>) => callback());
+      mockLockService.withLock.mockImplementation(
+        async (_key: string, _ttl: number, callback: () => Promise<unknown>) =>
+          callback(),
+      );
       mockSourcesRegistry.get.mockReturnValue({
-        profileUrl: () => "https://github.com/test",
+        profileUrl: () => 'https://github.com/test',
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
+        sourceName: 'Github',
+        site: 'https://github.com',
         scan: mockScan,
-      } as any);
+      });
       mockSourceScanRepository.findSourceScan.mockResolvedValue({
         cacheExpiresAt: new Date().getTime() + 24 * 60 * 60 * 1000,
-        status: "found",
-      } as any);
+        status: 'found',
+      });
 
       await sourcesProcessor.process(job);
 
@@ -115,80 +145,98 @@ describe("ScanProcessor", () => {
     });
 
     it("Deve atualizar para pendente e executar o 'scan' quando o cache estiver inválido.", async () => {
-      const mockScan = jest.fn().mockResolvedValue({ status: "found" });
+      const mockScan = vi.fn().mockResolvedValue({ status: 'found' });
       const sourceClass = {
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
-        profileUrl: jest.fn().mockReturnValue("https://github.com/test"),
+        sourceName: 'Github',
+        site: 'https://github.com',
+        profileUrl: vi.fn().mockReturnValue('https://github.com/test'),
         scan: mockScan,
         cacheExpiresInMs: 3600000,
       };
 
-      mockLockService.withLock.mockImplementation(async (_key, _ttl, callback: () => Promise<unknown>) => callback());
+      mockLockService.withLock.mockImplementation(
+        async (_key: string, _ttl: number, callback: () => Promise<unknown>) =>
+          callback(),
+      );
       mockSourcesRegistry.get.mockReturnValue(sourceClass);
       mockSourcesRegistry.isDisabled.mockReturnValue(false);
       mockSourceScanRepository.findSourceScan.mockResolvedValue({
-        status: "found",
+        status: 'found',
         cacheExpiresAt: new Date().getTime() - 24 * 60 * 60 * 1000,
-      } as any);
-      mockSourceScanRepository.updateToPending.mockResolvedValue({ status: "pending" } as any);
+      });
+      mockSourceScanRepository.updateToPending.mockResolvedValue({
+        status: 'pending',
+      });
 
       await sourcesProcessor.process(job);
 
-      expect(mockSourceScanRepository.updateToPending).toHaveBeenCalledWith("test", SourceId.GitHub);
+      expect(mockSourceScanRepository.updateToPending).toHaveBeenCalledWith(
+        'test',
+        SourceId.GitHub,
+      );
       expect(mockSourceScanRepository.createPending).not.toHaveBeenCalled();
-      expect(mockScan).toHaveBeenCalledWith("test");
+      expect(mockScan).toHaveBeenCalledWith('test');
       expect(mockSourceScanRepository.updateToCompleted).toHaveBeenCalled();
     });
 
     it("Deve criar pendente e executar o 'scan' quando não houver 'source scan' existente.", async () => {
-      const mockScan = jest.fn().mockResolvedValue({ status: "found" });
+      const mockScan = vi.fn().mockResolvedValue({ status: 'found' });
       const sourceClass = {
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
-        profileUrl: jest.fn().mockReturnValue("https://github.com/test"),
+        sourceName: 'Github',
+        site: 'https://github.com',
+        profileUrl: vi.fn().mockReturnValue('https://github.com/test'),
         scan: mockScan,
         cacheExpiresInMs: 3600000,
       };
 
-      mockLockService.withLock.mockImplementation(async (_key, _ttl, callback: () => Promise<unknown>) => callback());
+      mockLockService.withLock.mockImplementation(
+        async (_key: string, _ttl: number, callback: () => Promise<unknown>) =>
+          callback(),
+      );
       mockSourcesRegistry.get.mockReturnValue(sourceClass);
       mockSourcesRegistry.isDisabled.mockReturnValue(false);
       mockSourceScanRepository.findSourceScan.mockResolvedValue(null);
-      mockSourceScanRepository.createPending.mockResolvedValue({ status: "pending" } as any);
+      mockSourceScanRepository.createPending.mockResolvedValue({
+        status: 'pending',
+      });
 
       await sourcesProcessor.process(job);
 
       expect(mockSourceScanRepository.createPending).toHaveBeenCalledWith({
-        profileUrl: "https://github.com/test",
-        sourceName: "Github",
-        site: "https://github.com",
-        nickname: "test",
+        profileUrl: 'https://github.com/test',
+        sourceName: 'Github',
+        site: 'https://github.com',
+        nickname: 'test',
         sourceId: SourceId.GitHub,
       });
       expect(mockSourceScanRepository.updateToPending).not.toHaveBeenCalled();
-      expect(mockScan).toHaveBeenCalledWith("test");
+      expect(mockScan).toHaveBeenCalledWith('test');
       expect(mockSourceScanRepository.updateToCompleted).toHaveBeenCalled();
     });
 
     it("Deve chamar 'updateToCompleted' com 'found=true' quando o 'scan' for bem-sucedido com 'found'.", async () => {
-      const mockScan = jest.fn().mockResolvedValue({ status: "found" });
+      const mockScan = vi.fn().mockResolvedValue({ status: 'found' });
       const sourceClass = {
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
-        profileUrl: jest.fn().mockReturnValue("https://github.com/test"),
+        sourceName: 'Github',
+        site: 'https://github.com',
+        profileUrl: vi.fn().mockReturnValue('https://github.com/test'),
         scan: mockScan,
         cacheExpiresInMs: 3600000,
       };
 
-      mockLockService.withLock.mockImplementation(async (_key, _ttl, callback: () => Promise<unknown>) => callback());
+      mockLockService.withLock.mockImplementation(
+        async (_key: string, _ttl: number, callback: () => Promise<unknown>) =>
+          callback(),
+      );
       mockSourcesRegistry.get.mockReturnValue(sourceClass);
       mockSourcesRegistry.isDisabled.mockReturnValue(false);
       mockSourceScanRepository.findSourceScan.mockResolvedValue(null);
-      mockSourceScanRepository.createPending.mockResolvedValue({ status: "pending" } as any);
+      mockSourceScanRepository.createPending.mockResolvedValue({
+        status: 'pending',
+      });
 
       await sourcesProcessor.process(job);
 
@@ -196,27 +244,32 @@ describe("ScanProcessor", () => {
         cacheExpiresInMs: 3600000,
         found: true,
         sourceId: SourceId.GitHub,
-        nickname: "test",
+        nickname: 'test',
       });
       expect(mockSourceScanRepository.updateToFailed).not.toHaveBeenCalled();
     });
 
     it("Deve chamar 'updateToCompleted' com 'found=false' quando o 'scan' retornar 'not_found'.", async () => {
-      const mockScan = jest.fn().mockResolvedValue({ status: "not_found" });
+      const mockScan = vi.fn().mockResolvedValue({ status: 'not_found' });
       const sourceClass = {
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
-        profileUrl: jest.fn().mockReturnValue("https://github.com/test"),
+        sourceName: 'Github',
+        site: 'https://github.com',
+        profileUrl: vi.fn().mockReturnValue('https://github.com/test'),
         scan: mockScan,
         cacheExpiresInMs: 3600000,
       };
 
-      mockLockService.withLock.mockImplementation(async (_key, _ttl, callback: () => Promise<unknown>) => callback());
+      mockLockService.withLock.mockImplementation(
+        async (_key: string, _ttl: number, callback: () => Promise<unknown>) =>
+          callback(),
+      );
       mockSourcesRegistry.get.mockReturnValue(sourceClass);
       mockSourcesRegistry.isDisabled.mockReturnValue(false);
       mockSourceScanRepository.findSourceScan.mockResolvedValue(null);
-      mockSourceScanRepository.createPending.mockResolvedValue({ status: "pending" } as any);
+      mockSourceScanRepository.createPending.mockResolvedValue({
+        status: 'pending',
+      });
 
       await sourcesProcessor.process(job);
 
@@ -224,35 +277,40 @@ describe("ScanProcessor", () => {
         cacheExpiresInMs: 3600000,
         found: false,
         sourceId: SourceId.GitHub,
-        nickname: "test",
+        nickname: 'test',
       });
       expect(mockSourceScanRepository.updateToFailed).not.toHaveBeenCalled();
     });
 
     it("Deve chamar 'updateToFailed' quando o 'executeScan' lançar um erro.", async () => {
-      const scanError = new Error("Network timeout");
-      const mockScan = jest.fn().mockRejectedValue(scanError);
+      const scanError = new Error('Network timeout');
+      const mockScan = vi.fn().mockRejectedValue(scanError);
       const sourceClass = {
         sourceId: SourceId.GitHub,
-        sourceName: "Github",
-        site: "https://github.com",
-        profileUrl: jest.fn().mockReturnValue("https://github.com/test"),
+        sourceName: 'Github',
+        site: 'https://github.com',
+        profileUrl: vi.fn().mockReturnValue('https://github.com/test'),
         scan: mockScan,
         cacheExpiresInMs: 3600000,
       };
 
-      mockLockService.withLock.mockImplementation(async (_key, _ttl, callback: () => Promise<unknown>) => callback());
+      mockLockService.withLock.mockImplementation(
+        async (_key: string, _ttl: number, callback: () => Promise<unknown>) =>
+          callback(),
+      );
       mockSourcesRegistry.get.mockReturnValue(sourceClass);
       mockSourcesRegistry.isDisabled.mockReturnValue(false);
       mockSourceScanRepository.findSourceScan.mockResolvedValue(null);
-      mockSourceScanRepository.createPending.mockResolvedValue({ status: "pending" } as any);
+      mockSourceScanRepository.createPending.mockResolvedValue({
+        status: 'pending',
+      });
 
       await sourcesProcessor.process(job);
 
       expect(mockSourceScanRepository.updateToFailed).toHaveBeenCalledWith({
-        error: "Network timeout",
+        error: 'Network timeout',
         sourceId: SourceId.GitHub,
-        nickname: "test",
+        nickname: 'test',
       });
       expect(mockSourceScanRepository.updateToCompleted).not.toHaveBeenCalled();
     });

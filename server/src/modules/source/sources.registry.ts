@@ -1,14 +1,14 @@
-import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
-import { InterfaceBaseSource, SourceId } from "./source.type";
-import { MinecraftSource } from "./sources/minecraft.source";
-import { CodebergSource } from "./sources/codeberg.source";
-import { MastodonSource } from "./sources/mastodon.source";
-import { BlueskySource } from "./sources/bluesky.source";
-import { GitlabSource } from "./sources/gitlab.source";
-import { GithubSource } from "./sources/github.source";
-import { DevToSource } from "./sources/devto.source";
-import { OsuSource } from "./sources/osu.source";
-import { ConfigService } from "@nestjs/config";
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { InterfaceBaseSource, SourceId } from './source.type.js';
+import { MinecraftSource } from './sources/minecraft.source.js';
+import { CodebergSource } from './sources/codeberg.source.js';
+import { MastodonSource } from './sources/mastodon.source.js';
+import { BlueskySource } from './sources/bluesky.source.js';
+import { GitlabSource } from './sources/gitlab.source.js';
+import { GithubSource } from './sources/github.source.js';
+import { DevToSource } from './sources/devto.source.js';
+import { OsuSource } from './sources/osu.source.js';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class SourcesRegistry implements OnModuleInit {
@@ -60,10 +60,15 @@ export class SourcesRegistry implements OnModuleInit {
     return sourcesInArray;
   }
 
-  public get(sourceId: SourceId, includeDisabled = false): InterfaceBaseSource | null {
+  public get(
+    sourceId: SourceId,
+    includeDisabled = false,
+  ): InterfaceBaseSource | null {
     const source = this.sources.get(sourceId);
 
-    return !includeDisabled && this.sourcesDeactivated.has(sourceId) ? null : source || null;
+    return !includeDisabled && this.sourcesDeactivated.has(sourceId)
+      ? null
+      : source || null;
   }
 
   public isDisabled(sourceId: SourceId): boolean {
@@ -73,7 +78,9 @@ export class SourcesRegistry implements OnModuleInit {
   }
 
   public async onModuleInit(): Promise<void> {
-    const enabledSources = new Set(this.configService.get<string>("ENABLED_SOURCES", "").split(","));
+    const enabledSources = new Set(
+      this.configService.get<string>('ENABLED_SOURCES', '').split(','),
+    );
 
     for (const [sourceId, source] of this.sources) {
       this.logger.log(`Loading source ${sourceId}...`);
@@ -84,7 +91,9 @@ export class SourcesRegistry implements OnModuleInit {
       }
 
       if (!enabledSources.has(source.sourceId)) {
-        this.logger.warn(`Source "${source.sourceId}" is disabled by configuration.`);
+        this.logger.warn(
+          `Source "${source.sourceId}" is disabled by configuration.`,
+        );
         this.sourcesDeactivated.add(source.sourceId);
         continue;
       }
@@ -94,7 +103,9 @@ export class SourcesRegistry implements OnModuleInit {
 
         if (!result) {
           this.sourcesDeactivated.add(source.sourceId);
-          this.logger.warn(`Source "${source.sourceId}" is unavailable and has been disabled.`);
+          this.logger.warn(
+            `Source "${source.sourceId}" is unavailable and has been disabled.`,
+          );
         }
 
         this.logger.log(`Source ${sourceId} loaded successfully.`);
@@ -102,7 +113,7 @@ export class SourcesRegistry implements OnModuleInit {
         this.sourcesDeactivated.add(source.sourceId);
 
         this.logger.warn(
-          `Source "${source.sourceId}" has been disabled: ${error instanceof Error ? error.message : "Unknown error"}`,
+          `Source "${source.sourceId}" has been disabled: ${error instanceof Error ? error.message : 'Unknown error'}`,
         );
       }
     }

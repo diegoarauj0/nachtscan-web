@@ -1,6 +1,6 @@
-import { Inject, Injectable } from "@nestjs/common";
-import { REDIS_CLIENT } from "../redis.constants";
-import Redis from "ioredis";
+import { Inject, Injectable } from '@nestjs/common';
+import { REDIS_CLIENT } from '../redis.constants.js';
+import { Redis } from 'ioredis';
 
 @Injectable()
 export class LockService {
@@ -9,7 +9,11 @@ export class LockService {
     private readonly redis: Redis,
   ) {}
 
-  public async withLock<T>(key: string, ttl: number, callback: () => Promise<T>): Promise<T | undefined> {
+  public async withLock<T>(
+    key: string,
+    ttl: number,
+    callback: () => Promise<T>,
+  ): Promise<T | undefined> {
     const acquired = await this.acquire(key, ttl);
     if (!acquired) return;
 
@@ -21,7 +25,7 @@ export class LockService {
   }
 
   public async acquire(key: string, ttl: number): Promise<boolean> {
-    return (await this.redis.set(key, "1", "EX", ttl, "NX")) === "OK";
+    return (await this.redis.set(key, '1', 'EX', ttl, 'NX')) === 'OK';
   }
 
   public async release(key: string): Promise<void> {

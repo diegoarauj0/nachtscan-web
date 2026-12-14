@@ -1,7 +1,7 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
-import { REDIS_CLIENT } from "../../redis/redis.constants";
-import { InterfaceScan } from "../scan.type";
-import Redis from "ioredis";
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { REDIS_CLIENT } from '../../redis/redis.constants.js';
+import { InterfaceScan } from '../scan.type.js';
+import { Redis } from 'ioredis';
 
 @Injectable()
 export class ScanRepository {
@@ -21,9 +21,16 @@ export class ScanRepository {
 
     const scan = this.createPendingScan(nickname);
 
-    const result = await this.redis.set(scanKey, JSON.stringify(scan), "EX", this.SCAN_TTL, "NX");
+    const result = await this.redis.set(
+      scanKey,
+      JSON.stringify(scan),
+      'EX',
+      this.SCAN_TTL,
+      'NX',
+    );
 
-    if (result === null) throw new Error(`Failed to create scan for "${nickname}".`);
+    if (result === null)
+      throw new Error(`Failed to create scan for "${nickname}".`);
 
     this.logger.debug(`Created pending scan for "${nickname}".`);
 
@@ -37,14 +44,20 @@ export class ScanRepository {
 
     if (scan === null) throw new Error(`Scan for "${nickname}" not found.`);
 
-    scan.status = "pending";
+    scan.status = 'pending';
     scan.startedAt = new Date().toUTCString();
     scan.completedAt = null;
 
     const scanKey = this.scanKey(nickname);
-    const result = await this.redis.set(scanKey, JSON.stringify(scan), "EX", 10 * 60);
+    const result = await this.redis.set(
+      scanKey,
+      JSON.stringify(scan),
+      'EX',
+      10 * 60,
+    );
 
-    if (result === null) throw new Error(`Failed to update scan for "${nickname}".`);
+    if (result === null)
+      throw new Error(`Failed to update scan for "${nickname}".`);
 
     this.logger.debug(`Updated scan for "${nickname}" to "pending".`);
 
@@ -58,13 +71,19 @@ export class ScanRepository {
 
     if (scan === null) throw new Error(`Scan for "${nickname}" not found.`);
 
-    scan.status = "completed";
+    scan.status = 'completed';
     scan.completedAt = new Date().toUTCString();
 
     const scanKey = this.scanKey(nickname);
-    const result = await this.redis.set(scanKey, JSON.stringify(scan), "EX", this.SCAN_TTL);
+    const result = await this.redis.set(
+      scanKey,
+      JSON.stringify(scan),
+      'EX',
+      this.SCAN_TTL,
+    );
 
-    if (result === null) throw new Error(`Failed to update scan for "${nickname}".`);
+    if (result === null)
+      throw new Error(`Failed to update scan for "${nickname}".`);
 
     this.logger.debug(`Updated scan for "${nickname}" to "completed".`);
 
@@ -78,13 +97,19 @@ export class ScanRepository {
 
     if (scan === null) throw new Error(`Scan for "${nickname}" not found.`);
 
-    scan.status = "failed";
+    scan.status = 'failed';
     scan.completedAt = new Date().toUTCString();
 
     const scanKey = this.scanKey(nickname);
-    const result = await this.redis.set(scanKey, JSON.stringify(scan), "EX", this.SCAN_TTL);
+    const result = await this.redis.set(
+      scanKey,
+      JSON.stringify(scan),
+      'EX',
+      this.SCAN_TTL,
+    );
 
-    if (result === null) throw new Error(`Failed to update scan for "${nickname}".`);
+    if (result === null)
+      throw new Error(`Failed to update scan for "${nickname}".`);
 
     this.logger.debug(`Updated scan for "${nickname}" to "failed".`);
 
@@ -109,7 +134,7 @@ export class ScanRepository {
       startedAt: new Date().toUTCString(),
       nickname: nickname,
       completedAt: null,
-      status: "pending",
+      status: 'pending',
     };
   }
 }

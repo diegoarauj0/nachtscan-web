@@ -1,5 +1,5 @@
 export const QUEUES_CONSTANTS = {
-  SOURCES: "sources",
+  SOURCES: 'sources',
 
   DEFAULT: {
     ATTEMPTS: 3,

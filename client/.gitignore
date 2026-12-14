@@ -31,6 +31,7 @@ yarn-error.log
 
 # Environment variables
 .env
+.env.local
 .env.*.local
 
 # Miscellaneous
@@ -46,5 +47,3 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
-
-.env

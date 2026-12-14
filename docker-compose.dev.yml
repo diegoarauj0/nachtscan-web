@@ -29,10 +29,9 @@ services:
       context: ./client
       dockerfile: Dockerfile.dev
     image: nachtscan-client
+    user: "1000:1000"
     ports:
       - "4200:4200"
-    environment:
-      CHOKIDAR_USEPOLLING: "true"
     volumes:
       - ./client:/app
       - /app/node_modules
